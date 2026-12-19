@@ -360,8 +360,16 @@
 
     gl.clearColor(.05, .07, .15, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     var eyes = stereo ? [-.032, .032] : [0];
+    // Keep each Cardboard eye view slightly smaller, centered in its half of the screen.
+    // This reduces the two side-by-side square viewing areas without changing the scene controls.
+    var eyeW = W / eyes.length;
+    var viewScale = stereo ? 0.82 : 1;
+    var viewW = Math.floor(eyeW * viewScale), viewH = Math.floor(H * viewScale);
+    var viewY = Math.floor((H - viewH) / 2);
     for (var e = 0; e < eyes.length; e++) {
-      var vw = W / eyes.length; gl.viewport(e * vw, 0, vw, H);
+      var vw = viewW;
+      var viewX = Math.floor(e * eyeW + (eyeW - viewW) / 2);
+      gl.viewport(viewX, viewY, viewW, viewH);
       gl.disable(gl.DEPTH_TEST);
       if (camReady && passthrough) {
         var va = camVid.videoWidth / camVid.videoHeight, ea = vw / H, sx = 2, sy = 2;
@@ -371,7 +379,7 @@
         drawQuad(ident(), scal(2, 2), white, [.1, .14, .3, 1]);
       }
       gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT);
-      var proj = persp(stereo ? 1.4 : 1.2, vw / H, .1, 100);
+      var proj = persp(stereo ? 1.4 : 1.2, viewW / viewH, .1, 100);
       var ex = R[0] * eyes[e], ey = EYE_Y + R[1] * eyes[e], ez = R[2] * eyes[e];
       var vpm = mul(proj, mul(Rt, trans(-ex, -ey, -ez))); drawScene(vpm, L); ytPlace(e, eyes.length, vpm, L);
       drawReticle(proj);
